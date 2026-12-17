@@ -9,9 +9,8 @@ from ultralytics import YOLO
 st.set_page_config(page_title="Quantum YOLO Comparison", layout="wide")
 
 st.title("Quantum YOLO Model Comparison Dashboard")
-st.caption("Compare YOLOv8, YOLO11, and YOLO12 on Aquarium & Underwater datasets with metrics and graphs.")
+st.caption("Compare models with image detections, metrics table, bar graphs, and accuracy curves.")
 
-# Sidebar controls
 with st.sidebar:
     st.header("Settings")
     conf = st.slider("Confidence threshold", 0.05, 0.90, 0.25, 0.05)
@@ -96,30 +95,55 @@ with tab_compare:
                     st.bar_chart(live_df.set_index("Model")["Inference Time (ms)"])
 
 with tab_metrics:
-    st.subheader("Training / Evaluation Metrics")
     raw_metrics = load_metrics()
-    if raw_metrics is None:
-        st.info("backend/metrics/metrics_data.json not found in repo.")
+    if not raw_metrics:
+        st.info("backend/metrics/metrics_data.json not found.")
     else:
         rows = []
-        if isinstance(raw_metrics, dict):
-            for k, v in raw_metrics.items():
-                if isinstance(v, dict):
-                    row = {"Model": k}
-                    row.update(v)
-                    rows.append(row)
-        elif isinstance(raw_metrics, list):
-            rows = raw_metrics
+        curves = {}
+
+        for ds_key, ds_val in raw_metrics.items():
+            if not isinstance(ds_val, dict):
+                continue
+            ds_label = ds_val.get("label", ds_key)
+            for m in ds_val.get("models", []):
+                m_name = m.get("name", m.get("id", "Model"))
+                label_full = f"{m_name} ({ds_label})"
+                rows.append({
+                    "Dataset": ds_label,
+                    "Model": m_name,
+                    "Label": label_full,
+                    "Precision": m.get("precision"),
+                    "Recall": m.get("recall"),
+                    "F1": m.get("f1"),
+                    "mAP@50": m.get("map50"),
+                    "mAP@50-95": m.get("map50_95"),
+                })
+                if isinstance(m.get("accuracy_curve"), list) and len(m["accuracy_curve"]) > 0:
+                    curves[label_full] = m["accuracy_curve"]
 
         if rows:
             df = pd.DataFrame(rows)
-            st.dataframe(df, use_container_width=True, hide_index=True)
+            st.subheader("Comparison Table")
+            st.dataframe(df.drop(columns=["Label"]), use_container_width=True, hide_index=True)
 
-            numeric_cols = [c for c in df.columns if c != "Model" and pd.api.types.is_numeric_dtype(df[c])]
-            if numeric_cols:
-                metric_choice = st.selectbox("Select metric to plot", numeric_cols)
-                st.bar_chart(df.set_index("Model")[metric_choice])
-            else:
-                st.json(raw_metrics)
+            metric_cols = ["Precision", "Recall", "F1", "mAP@50", "mAP@50-95"]
+            avail_metrics = [c for c in metric_cols if c in df.columns and df[c].notna().any()]
+            if avail_metrics:
+                st.subheader("Metric Comparison Graph")
+                selected_metric = st.selectbox("Select metric", avail_metrics)
+                chart_df = df.pivot(index="Model", columns="Dataset", values=selected_metric)
+                st.bar_chart(chart_df)
+
+            if curves:
+                st.subheader("Accuracy Curve Graph")
+                max_len = max(len(v) for v in curves.values())
+                curve_data = {}
+                for k, v in curves.items():
+                    padded = list(v) + [None] * (max_len - len(v))
+                    curve_data[k] = padded
+                curve_df = pd.DataFrame(curve_data)
+                curve_df.index = [f"Step {i}" for i in range(max_len)]
+                st.line_chart(curve_df)
         else:
             st.json(raw_metrics)
