@@ -9,13 +9,13 @@ from ultralytics import YOLO
 st.set_page_config(page_title="Quantum YOLO Comparison", layout="wide")
 
 st.title("Quantum YOLO Model Comparison Dashboard")
-st.caption("Compare models with image detections, metrics table, bar graphs, and accuracy curves.")
+st.caption("Compare all 8 YOLO models with image detections, metrics table, bar graphs, and accuracy curves.")
 
 with st.sidebar:
     st.header("Settings")
     conf = st.slider("Confidence threshold", 0.05, 0.90, 0.25, 0.05)
     st.divider()
-    st.subheader("Models")
+    st.subheader("Models (8)")
     model_options = {
         "YOLOv8 Aquarium": "backend/models/yolo8_aquarium.pt",
         "YOLOv8 Underwater": "backend/models/yolo8_underwater.pt",
@@ -23,6 +23,8 @@ with st.sidebar:
         "YOLO11 Underwater": "backend/models/yolo11_underwater.pt",
         "YOLO12 Aquarium": "backend/models/yolo12_aquarium.pt",
         "YOLOv12 Underwater": "backend/models/yolov12_underwater.pt",
+        "Best": "backend/models/best.pt",
+        "Best (1)": "backend/models/best (1).pt",
     }
     selected_models = st.multiselect(
         "Select models to compare",
@@ -58,10 +60,10 @@ with tab_compare:
         if run_btn and selected_models:
             live_rows = []
             st.subheader("Detection Results")
-            cols = st.columns(3)
+            cols = st.columns(4)
             for idx, name in enumerate(selected_models):
                 path = model_options[name]
-                with cols[idx % 3]:
+                with cols[idx % 4]:
                     if not os.path.exists(path):
                         st.warning(f"Missing model: {path}")
                         continue
