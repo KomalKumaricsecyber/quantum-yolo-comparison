@@ -23,8 +23,8 @@ with st.sidebar:
         "YOLO11 Underwater": "backend/models/yolo11_underwater.pt",
         "YOLO12 Aquarium": "backend/models/yolo12_aquarium.pt",
         "YOLOv12 Underwater": "backend/models/yolov12_underwater.pt",
-        "Best": "backend/models/best.pt",
-        "Best (1)": "backend/models/best (1).pt",
+        "Quantum Hybrid Aquarium": "backend/models/best.pt",
+        "Quantum Hybrid Underwater": "backend/models/best (1).pt",
     }
     selected_models = st.multiselect(
         "Select models to compare",
